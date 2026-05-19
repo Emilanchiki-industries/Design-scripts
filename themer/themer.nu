@@ -68,7 +68,7 @@ $env.ENV_CONVERSIONS = {
                 }
             }
 
-            print $"($color)(if $attribute != null { '_' + $attribute } else { })"
+            ansi $"($color)(if $attribute != null { '_' + $attribute } else { })"
         }
     }
 }
