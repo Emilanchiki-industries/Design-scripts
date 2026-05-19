@@ -1,19 +1,52 @@
 const colors = [green red blue black gray yellow purple magenta cyan white]
 const attributes = [bold italic dimmed underlined reversed]
-const mode = [lighten darken]
+const modes = [lighten darken]
+let valid_tokens = $colors | append $attributes | append $modes
+
+# The most generic error handler
+def throw-invalid-value-error [name, violation: string, value: any] {
+    error make { msg: $"($name) can't be ($violation) \(actual value: ($value)\)" }
+}
+
+# Error handler for cases when a value doesn't match a named known category or outside of unnamed set of constants
+def throw-uknown-value-error [name: string, valid_value_characteristics_or_constants: list, value: any] {
+    throw-invalid-value-error $name $"anything except ($valid_value_characteristics_or_constants | str join ', ')" $value
+}
+
+# Error handler for cases when a value is dublicated from a certain perspective
+def throw-dublicated-value-error [name: string, valid_value_characteristics_or_constants: list, value: any] {
+    throw-invalid-value-error $name $"anything except a single value of ($valid_value_characteristics_or_constants | str join ', ')" $value
+}
+
+# Error raiser for cases when a condition is not met
+def throw-if [condition: bool, closure: closure] {
+    if not $condition {
+        do $closure
+    }
+}
 
 $env.ENV_CONVERSIONS = {
     LABEL_COLOR: {
-        from_string: { |$input|
+        from_string: {|$input|
             let tokens = ($input | split words |
                 each {|$token|
                     let downcased_token = $token | str downcase
                     if $downcased_token == "underlined" { "underline" } else $downcased_token
                 })
             
-            let attribute = $tokens | filter {|$token| $token in $attributes} | first
-            let color = $tokens | filter {|$token| $token in $colors} | first
-            let is_light_or_dark = $tokens | filter {|$token| $token in $mode} | first
+            throw-if (($tokens | filter {|$token| not ($token in $valid_tokens)} | length) == 0) {|| throw-uknown-value-error "token" ["color" "attribute" "mode"] $tokens }
+            
+            let attribute = $tokens | filter {|$token| $token in $attributes}
+            let color = $tokens | filter {|$token| $token in $colors}
+            let is_light_or_dark = $tokens | filter {|$token| $token in $modes}
+
+            throw-if (($attribute | length) <= 1) {|| throw-dublicated-value-error "attribute" $attributes $attribute }
+            throw-if (($color | length) == 1) {|| throw-dublicated-value-error "color" $colors $color }
+            throw-if (($is_light_or_dark | length) <= 1) {|| throw-dublicated-value-error "darkness mode" $modes $is_light_or_dark }
+
+            let attribute = $attribute | first
+            let color = $color | first
+            let is_light_or_dark = $is_light_or_dark | first
 
             let color = if not ($color in [white black]) and $is_light_or_dark == "lighten" {
                 $"light_($color)"
