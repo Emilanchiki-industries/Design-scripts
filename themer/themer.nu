@@ -9,11 +9,15 @@ def throw-invalid-value-error [name, violation: string, value: any] {
 }
 
 # Error handler for cases when a value doesn't match a named known category or outside of unnamed set of constants
+@example "Throw error when the value is not of the expected kind" { throw-uknown-value-error "user_email" ["email"] "bla@" } --result "user_email can't be anything except email (actual value: bla@)"
+@example "Throw error when the value is not one of allowed values" { throw-uknown-value-error "complexity" ["low" "medium" "high"] "easy" } --result "complexity can't be anything except low, medium, high (actual value: easy)"
 def throw-uknown-value-error [name: string, valid_value_characteristics_or_constants: list, value: any] {
     throw-invalid-value-error $name $"anything except ($valid_value_characteristics_or_constants | str join ', ')" $value
 }
 
 # Error handler for cases when a value is dublicated from a certain perspective
+@example "Throw error when the value duplicated multiple times as the value of specific kind" { throw-dublicated-value-error "paint_color" ["color"] ["red" "green"] } --result "paint_color can't be anything except a single value of color (actual value: [red, green])"
+@example "Throw error when the value duplicated multiple times" { throw-dublicated-value-error "paint_color" ["red" "yellow" "green"] ["red" "red"] } --result "paint_color can't be anything except a single value of red, yellow, green (actual value: [red, red])"
 def throw-dublicated-value-error [name: string, valid_value_characteristics_or_constants: list, value: any] {
     throw-invalid-value-error $name $"anything except a single value of ($valid_value_characteristics_or_constants | str join ', ')" $value
 }
